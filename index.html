@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Minecraft Chore Chart</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<style>
+/* ===== GLOBAL MINECRAFT THEME ===== */
+body {
+  margin: 0;
+  background: #2d2d2d url('https://i.imgur.com/8IuMD1K.png');
+  background-size: 128px;
+  font-family: "Courier New", monospace;
+  color: #fff;
+  padding: 10px;
+}
+
+.app {
+  max-width: 900px;
+  margin: auto;
+  background: rgba(0,0,0,0.65);
+  border: 4px solid #3f3f3f;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 0 20px #000;
+}
+
+h1 {
+  font-size: 2rem;
+  text-align: center;
+  color: #7fff00;
+  text-shadow: 2px 2px #000;
+  margin-bottom: 10px;
+}
+
+/* ===== KID TABS ===== */
+.kid-tabs {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  margin-bottom: 16px;
+}
+
+.kid-tab {
+  padding: 10px 16px;
+  background: #3a5f0b;
+  border: 3px solid #2e4607;
+  border-radius: 6px;
+  color: #fff;
+  font-weight: bold;
+  cursor: pointer;
+  white-space: nowrap;
+  text-shadow: 1px 1px #000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kid-tab.active {
+  background: #7fff00;
+  color: #000;
+  border-color: #4d7f0e;
+}
+
+/* ===== MINECRAFT AVATARS (CSS-ONLY PIXEL HEADS) ===== */
+.mc-avatar {
+  width: 42px;
+  height: 42px;
+  image-rendering: pixelated;
+  border: 3px solid #000;
+  border-radius: 4px;
+}
+
+/* Liam – green hoodie, brown hair */
+.mc-avatar.liam {
+  background:
+    linear-gradient(#5a3b1e 0 20%, #5a3b1e 20% 40%, #3a5f0b 40% 100%);
+}
+
+/* Chloe – purple hoodie, ponytail */
+.mc-avatar.chloe {
+  background:
+    linear-gradient(#7a4a91 0 20%, #7a4a91 20% 40%, #5d2e7a 40% 100%);
+}
+
+/* Caro – red hoodie */
+.mc-avatar.caro {
+  background:
+    linear-gradient(#8b2a2a 0 20%, #8b2a2a 20% 40%, #b22222 40% 100%);
+}
+
+/* ===== CARDS ===== */
+.card {
+  background: rgba(0,0,0,0.6);
+  border: 3px solid #4d4d4d;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 16px;
+}
+
+.card-title {
+  font-size: 1.2rem;
+  margin-bottom: 10px;
+  color: #7fff00;
+  text-shadow: 1px 1px #000;
+}
+
+/* ===== CHORE ITEMS ===== */
+.chore-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #3f3f3f;
+  padding: 10px;
+  border: 2px solid #2b2b2b;
+  border-radius: 6px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.chore-item.done {
+  background: #4caf50;
+  border-color: #2e7d32;
+}
+
+.chore-name {
+  font-size: 1rem;
+}
+
+.points {
+  font-size: 0.9rem;
+  color: #7fff00;
+}
+
+/* ===== PROGRESS BAR ===== */
+.progress-bar {
+  width: 100%;
+  height: 14px;
+  background: #1a1a1a;
+  border: 2px solid #333;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #7fff00, #b6ff5c);
+}
+
+/* ===== RESET BUTTON ===== */
+.reset-btn {
+  background: #8b0000;
+  color: #fff;
+  border: 2px solid #4d0000;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <h1>⛏️ Minecraft Chore Quest</h1>
+
+  <div class="kid-tabs" id="kidTabs"></div>
+
+  <div class="card">
+    <div class="card-title">Today's Chores</div>
+    <div id="choreList"></div>
+    <button class="reset-btn" id="resetBtn">Reset Today</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Progress</div>
+    <div id="progressText"></div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== FAMILY DATA ===== */
+const kids = [
+  {
+    id: "liam",
+    name: "Liam",
+    avatar: "liam",
+    chores: [
+      { id: "reading", name: "Reading", points: 10 },
+      { id: "clean-living-room", name: "Cleaning the Living Room", points: 15 }
+    ]
+  },
+  {
+    id: "chloe",
+    name: "Chloe",
+    avatar: "chloe",
+    chores: [
+      { id: "learning", name: "Learning", points: 20 }
+    ]
+  },
+  {
+    id: "caro",
+    name: "Caro",
+    avatar: "caro",
+    chores: [
+      { id: "exercise", name: "Exercise", points: 15 }
+    ]
+  }
+];
+
+const STORAGE_KEY = "minecraft-chore-chart-v1";
+const today = new Date().toISOString().slice(0,10);
+
+let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+if (!state[today]) state[today] = {};
+let todayState = state[today];
+
+let activeKid = kids[0].id;
+
+/* ===== RENDER KID TABS ===== */
+function renderTabs() {
+  const tabs = document.getElementById("kidTabs");
+  tabs.innerHTML = "";
+  kids.forEach(kid => {
+    const tab = document.createElement("div");
+    tab.className = "kid-tab" + (kid.id === activeKid ? " active" : "");
+    tab.innerHTML = `
+      <div class="mc-avatar ${kid.avatar}"></div>
+      <span>${kid.name}</span>
+    `;
+    tab.onclick = () => {
+      activeKid = kid.id;
+      renderTabs();
+      renderChores();
+      renderProgress();
+    };
+    tabs.appendChild(tab);
+  });
+}
+
+/* ===== CHORES ===== */
+function isDone(kidId, choreId) {
+  return todayState[kidId] && todayState[kidId][choreId];
+}
+
+function toggleChore(kidId, choreId) {
+  if (!todayState[kidId]) todayState[kidId] = {};
+  todayState[kidId][choreId] = !isDone(kidId, choreId);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function renderChores() {
+  const kid = kids.find(k => k.id === activeKid);
+  const list = document.getElementById("choreList");
+  list.innerHTML = "";
+
+  kid.chores.forEach(chore => {
+    const item = document.createElement("div");
+    item.className = "chore-item" + (isDone(kid.id, chore.id) ? " done" : "");
+    item.innerHTML = `
+      <div class="chore-name">${chore.name}</div>
+      <div class="points">+${chore.points} XP</div>
+    `;
+    item.onclick = () => {
+      toggleChore(kid.id, chore.id);
+      renderChores();
+      renderProgress();
+    };
+    list.appendChild(item);
+  });
+}
+
+/* ===== PROGRESS ===== */
+function renderProgress() {
+  const kid = kids.find(k => k.id === activeKid);
+  const done = kid.chores.filter(c => isDone(kid.id, c.id)).length;
+  const total = kid.chores.length;
+  const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+  document.getElementById("progressText").textContent =
+    `${done} / ${total} chores completed`;
+
+  document.getElementById("progressFill").style.width = pct + "%";
+}
+
+/* ===== RESET ===== */
+document.getElementById("resetBtn").onclick = () => {
+  if (confirm("Reset all chores for today?")) {
+    state[today] = {};
+    todayState = state[today];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    renderChores();
+    renderProgress();
+  }
+};
+
+/* ===== INIT ===== */
+renderTabs();
+renderChores();
+renderProgress();
+</script>
+
+</body>
+</html>
